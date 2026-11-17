@@ -30,9 +30,9 @@
 
 | Thành viên | Nhiệm vụ |
 |---|---|
-| Thành viên 1 | Database, đăng nhập, phân quyền, quản lý nhân viên |
-| Thành viên 2 | Quản lý sản phẩm, danh mục, bàn, gọi món, thanh toán |
-| Thành viên 3 | Giao diện, Dashboard, thống kê, tích hợp, kiểm thử và báo cáo |
+| Phạm Xuân Tiến (TV1) | Thiết kế cơ sở dữ liệu SQL Server, tạo bảng và dữ liệu mẫu, kết nối C# với SQL Server, xây dựng đăng nhập, đăng xuất, phân quyền tài khoản và quản lý nhân viên. |
+| Nguyễn Hoàng Linh (TV2) | Quản lý danh mục đồ uống, quản lý sản phẩm, quản lý bàn, xây dựng giao diện gọi món, quản lý đơn hàng, thanh toán và lập hóa đơn |
+| Kiều Đức Dương (TV3) | Thiết kế giao diện chính, xây dựng Dashboard, thống kê doanh thu, xem lịch sử hóa đơn, tích hợp các chức năng, kiểm thử phần mềm, viết báo cáo và chụp ảnh minh chứng. |
 
 ## 5. Cấu trúc thư mục
 
