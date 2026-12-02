@@ -1,0 +1,55 @@
+# Highlands Coffee Management
+
+## 1. Giới thiệu dự án
+
+**Tên đề tài:** Xây dựng phần mềm quản lý quán cà phê Highlands Coffee.
+
+**Môn học:** Lập trình .NET.
+
+**Mục tiêu:** Xây dựng phần mềm hỗ trợ quản lý hoạt động quán cà phê, giúp quản lý nhân viên, sản phẩm, bàn, đơn hàng, thanh toán và doanh thu.
+
+## 2. Công nghệ sử dụng
+
+- Ngôn ngữ lập trình: C#
+- Framework: .NET Windows Forms
+- Cơ sở dữ liệu: Microsoft SQL Server
+- IDE: Visual Studio
+
+## 3. Các chức năng chính
+
+- Đăng nhập và phân quyền tài khoản.
+- Quản lý nhân viên.
+- Quản lý danh mục và sản phẩm.
+- Quản lý bàn.
+- Gọi món và quản lý đơn hàng.
+- Thanh toán và lập hóa đơn.
+- Thống kê doanh thu.
+- Xem lịch sử hóa đơn.
+
+## 4. Phân công công việc
+
+| Thành viên | Nhiệm vụ |
+|---|---|
+| Phạm Xuân Tiến (TV1) | Thiết kế cơ sở dữ liệu SQL Server, tạo bảng và dữ liệu mẫu, kết nối C# với SQL Server, xây dựng đăng nhập, đăng xuất, phân quyền tài khoản và quản lý nhân viên. |
+| Nguyễn Hoàng Linh (TV2) | Quản lý danh mục đồ uống, quản lý sản phẩm, quản lý bàn, xây dựng giao diện gọi món, quản lý đơn hàng, thanh toán và lập hóa đơn |
+| Kiều Đức Dương (TV3) | Thiết kế giao diện chính, xây dựng Dashboard, thống kê doanh thu, xem lịch sử hóa đơn, tích hợp các chức năng, kiểm thử phần mềm, viết báo cáo và chụp ảnh minh chứng. |
+
+## 5. Cấu trúc thư mục
+
+- `SourceCode/`: Mã nguồn phần mềm.
+- `Database/`: File SQL và dữ liệu mẫu.
+- `BaoCao/`: Báo cáo Word và PDF.
+- `TaiLieu/`: Tài liệu phân tích và thiết kế.
+- `MinhChung/`: Hình ảnh giao diện và kiểm thử.
+
+## 6. Quy định làm việc nhóm
+
+- Mỗi thành viên chịu trách nhiệm phần công việc được phân công.
+- Thường xuyên cập nhật mã nguồn lên GitHub.
+- Đặt tên commit rõ ràng, mô tả nội dung thay đổi.
+- Cập nhật trạng thái công việc trên GitHub Projects.
+- Không tự ý sửa hoặc ghi đè phần code của thành viên khác khi chưa thống nhất.
+
+## 7. Trạng thái dự án
+
+Dự án đang trong giai đoạn phân tích, thiết kế và phát triển.
