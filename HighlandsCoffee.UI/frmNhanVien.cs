@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
 using HighlandsCoffee.BLL;
@@ -6,207 +8,628 @@ using HighlandsCoffee.Models;
 
 namespace HighlandsCoffee.UI
 {
-    public class frmNhanVien : Form
+    public partial class frmNhanVien : Form
     {
         private readonly NhanVienBLL nvBll = new NhanVienBLL();
-        private readonly TaiKhoanBLL tkBll = new TaiKhoanBLL();
-
-        private DataGridView dgvNV = null!, dgvTK = null!;
-        private TextBox txtMaNV = null!, txtHoTen = null!, txtSDT = null!, txtDiaChi = null!, txtSearch = null!;
-        private ComboBox cboGioiTinh = null!, cboChucVu = null!;
-        private DateTimePicker dtpNgaySinh = null!;
-
-        private TextBox txtUser = null!, txtPass = null!;
-        private ComboBox cboQuyen = null!;
-        private CheckBox chkTrangThaiTK = null!;
+        private DataTable dtGoc = new DataTable();
+        private bool dangThemMoi = false;
+        private int maNVHienTai = 0;
 
         public frmNhanVien()
         {
-            this.Text = "QUẢN LÝ NHÂN VIÊN & PHÂN QUYỀN TÀI KHOẢN";
-            this.Size = new Size(1180, 680);
-            this.StartPosition = FormStartPosition.CenterScreen;
-
-            TabControl tab = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 9.5F) };
-            TabPage tabNV = new TabPage("1. Hồ sơ Nhân viên (CRUD)");
-            TabPage tabTK = new TabPage("2. Cấp & Phân quyền Tài khoản");
-
-            BuildTabNhanVien(tabNV);
-            BuildTabTaiKhoan(tabTK);
-
-            tab.TabPages.AddRange(new TabPage[] { tabNV, tabTK });
-            this.Controls.Add(tab);
-
-            LoadDataNV();
-            LoadDataTK();
+            InitializeComponent();
+            GanSuKien();
+            NapComboBoxLoc();
+            TaiDanhSach();
+            LamMoiForm();
         }
 
-        private void BuildTabNhanVien(TabPage page)
+        private void GanSuKien()
         {
-            Panel pnlLeft = new Panel { Dock = DockStyle.Left, Width = 360, Padding = new Padding(15) };
-            int y = 15;
-            pnlLeft.Controls.Add(new Label { Text = "Mã NV:", Location = new Point(15, y), AutoSize = true });
-            txtMaNV = new TextBox { Location = new Point(115, y - 3), Width = 220, ReadOnly = true, BackColor = Color.WhiteSmoke };
-
-            y += 38;
-            pnlLeft.Controls.Add(new Label { Text = "Họ và tên:", Location = new Point(15, y), AutoSize = true });
-            txtHoTen = new TextBox { Location = new Point(115, y - 3), Width = 220 };
-
-            y += 38;
-            pnlLeft.Controls.Add(new Label { Text = "Ngày sinh:", Location = new Point(15, y), AutoSize = true });
-            dtpNgaySinh = new DateTimePicker { Location = new Point(115, y - 3), Width = 220, Format = DateTimePickerFormat.Short };
-
-            y += 38;
-            pnlLeft.Controls.Add(new Label { Text = "Giới tính:", Location = new Point(15, y), AutoSize = true });
-            cboGioiTinh = new ComboBox { Location = new Point(115, y - 3), Width = 220, DropDownStyle = ComboBoxStyle.DropDownList };
-            cboGioiTinh.Items.AddRange(new object[] { "Nam", "Nữ" });
-            cboGioiTinh.SelectedIndex = 0;
-
-            y += 38;
-            pnlLeft.Controls.Add(new Label { Text = "Số ĐT:", Location = new Point(15, y), AutoSize = true });
-            txtSDT = new TextBox { Location = new Point(115, y - 3), Width = 220 };
-
-            y += 38;
-            pnlLeft.Controls.Add(new Label { Text = "Địa chỉ:", Location = new Point(15, y), AutoSize = true });
-            txtDiaChi = new TextBox { Location = new Point(115, y - 3), Width = 220 };
-
-            y += 38;
-            pnlLeft.Controls.Add(new Label { Text = "Chức vụ:", Location = new Point(15, y), AutoSize = true });
-            cboChucVu = new ComboBox { Location = new Point(115, y - 3), Width = 220, DropDownStyle = ComboBoxStyle.DropDownList };
-            cboChucVu.Items.AddRange(new object[] { "Quản lý", "Thu ngân", "Pha chế", "Phục vụ" });
-            cboChucVu.SelectedIndex = 1;
-
-            y += 50;
-            Button btnAdd = new Button { Text = "Thêm", Location = new Point(15, y), Size = new Size(75, 34), BackColor = Color.LightGreen, FlatStyle = FlatStyle.Flat };
-            Button btnEdit = new Button { Text = "Sửa", Location = new Point(98, y), Size = new Size(75, 34), BackColor = Color.LightSkyBlue, FlatStyle = FlatStyle.Flat };
-            Button btnDel = new Button { Text = "Xóa", Location = new Point(181, y), Size = new Size(75, 34), BackColor = Color.LightCoral, FlatStyle = FlatStyle.Flat };
-            Button btnClear = new Button { Text = "Mới", Location = new Point(264, y), Size = new Size(71, 34) };
-
-            btnAdd.Click += (s, e) => { var r = nvBll.ThemNhanVien(GetFormNV()); MessageBox.Show(r.Message); if (r.Success) LoadDataNV(); };
-            btnEdit.Click += (s, e) => { var r = nvBll.SuaNhanVien(GetFormNV()); MessageBox.Show(r.Message); if (r.Success) LoadDataNV(); };
-            btnDel.Click += (s, e) =>
-            {
-                if (int.TryParse(txtMaNV.Text, out int id))
-                {
-                    var r = nvBll.XoaNhanVien(id);
-                    MessageBox.Show(r.Message);
-                    if (r.Success) { LoadDataNV(); ClearForm(); }
-                }
-            };
-            btnClear.Click += (s, e) => ClearForm();
-
-            pnlLeft.Controls.AddRange(new Control[] { btnAdd, btnEdit, btnDel, btnClear });
-
-            Panel pnlRight = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10) };
-            Panel pnlSearch = new Panel { Dock = DockStyle.Top, Height = 45 };
-            txtSearch = new TextBox { Location = new Point(5, 8), Width = 260, PlaceholderText = "Tìm theo tên hoặc SĐT..." };
-            Button btnSearch = new Button { Text = "Tìm kiếm", Location = new Point(275, 6), Size = new Size(90, 30) };
-            Button btnAll = new Button { Text = "Tất cả", Location = new Point(375, 6), Size = new Size(80, 30) };
-
-            btnSearch.Click += (s, e) => dgvNV.DataSource = nvBll.TimKiem(txtSearch.Text);
-            btnAll.Click += (s, e) => LoadDataNV();
-            pnlSearch.Controls.AddRange(new Control[] { txtSearch, btnSearch, btnAll });
-
-            dgvNV = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, BackgroundColor = Color.White };
-            dgvNV.CellClick += DgvNV_CellClick;
-
-            pnlRight.Controls.Add(dgvNV);
-            pnlRight.Controls.Add(pnlSearch);
-            page.Controls.Add(pnlRight);
-            page.Controls.Add(pnlLeft);
+            btnThemMoi.Click += BtnThemMoi_Click;
+            btnCapNhat.Click += BtnCapNhat_Click;
+            btnXoa.Click += BtnXoa_Click;
+            btnLuu.Click += BtnLuu_Click;
+            btnLamMoi.Click += (s, e) => { LamMoiForm(); TaiDanhSach(); };
+            btnTimKiem.Click += (s, e) => LocVaTim();
+            txtTimKiem.TextChanged += (s, e) => LocVaTim();
+            cboLocChucVu.SelectedIndexChanged += (s, e) => LocVaTim();
+            cboLocTrangThai.SelectedIndexChanged += (s, e) => LocVaTim();
+            dgvNhanVien.CellClick += (s, e) => HienThiLenForm();
         }
 
-        private void BuildTabTaiKhoan(TabPage page)
+        private void NapComboBoxLoc()
         {
-            Panel pnlTop = new Panel { Dock = DockStyle.Top, Height = 120, Padding = new Padding(15) };
-            pnlTop.Controls.Add(new Label { Text = "Tên đăng nhập:", Location = new Point(15, 20), AutoSize = true });
-            txtUser = new TextBox { Location = new Point(125, 17), Width = 170 };
+            cboLocChucVu.Items.Clear();
+            cboLocChucVu.Items.AddRange(new object[] { "Tất cả", "Quản trị viên", "Thu ngân", "Pha chế", "Phục vụ" });
+            cboLocChucVu.SelectedIndex = 0;
 
-            pnlTop.Controls.Add(new Label { Text = "Mật khẩu:", Location = new Point(315, 20), AutoSize = true });
-            txtPass = new TextBox { Location = new Point(390, 17), Width = 160, Text = "123456" };
+            cboLocTrangThai.Items.Clear();
+            cboLocTrangThai.Items.AddRange(new object[] { "Tất cả", "Đang hoạt động", "Ngừng hoạt động" });
+            cboLocTrangThai.SelectedIndex = 0;
 
-            pnlTop.Controls.Add(new Label { Text = "Quyền hạn:", Location = new Point(570, 20), AutoSize = true });
-            cboQuyen = new ComboBox { Location = new Point(655, 17), Width = 130, DropDownStyle = ComboBoxStyle.DropDownList };
-            cboQuyen.Items.AddRange(new object[] { "Admin", "Staff" });
-            cboQuyen.SelectedIndex = 1;
-
-            chkTrangThaiTK = new CheckBox { Text = "Hoạt động (Không khóa)", Location = new Point(805, 19), AutoSize = true, Checked = true };
-
-            Button btnCapTK = new Button { Text = "Cấp Tài khoản cho NV đang chọn", Location = new Point(15, 65), Size = new Size(250, 36), BackColor = Color.LightGreen, FlatStyle = FlatStyle.Flat };
-            Button btnUpdateQuyen = new Button { Text = "Cập nhật Quyền / Khóa Tài khoản", Location = new Point(280, 65), Size = new Size(250, 36), BackColor = Color.LightSkyBlue, FlatStyle = FlatStyle.Flat };
-
-            btnCapTK.Click += (s, e) =>
-            {
-                if (!int.TryParse(txtMaNV.Text, out int maNV))
-                {
-                    MessageBox.Show("Hãy chọn 1 nhân viên ở Tab 1 trước khi cấp tài khoản!");
-                    return;
-                }
-                var res = tkBll.TaoTaiKhoan(new TaiKhoan { TenDangNhap = txtUser.Text, MatKhau = txtPass.Text, MaNV = maNV, QuyenHan = cboQuyen.Text });
-                MessageBox.Show(res.Message);
-                if (res.Success) LoadDataTK();
-            };
-
-            btnUpdateQuyen.Click += (s, e) =>
-            {
-                if (string.IsNullOrWhiteSpace(txtUser.Text)) return;
-                if (tkBll.PhanQuyen(txtUser.Text, cboQuyen.Text, chkTrangThaiTK.Checked))
-                {
-                    MessageBox.Show("Cập nhật phân quyền tài khoản thành công!");
-                    LoadDataTK();
-                }
-            };
-
-            pnlTop.Controls.AddRange(new Control[] { txtUser, txtPass, cboQuyen, chkTrangThaiTK, btnCapTK, btnUpdateQuyen });
-
-            dgvTK = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, BackgroundColor = Color.White };
-            dgvTK.CellClick += (s, e) =>
-            {
-                if (dgvTK.CurrentRow != null)
-                {
-                    txtUser.Text = dgvTK.CurrentRow.Cells["TenDangNhap"].Value?.ToString();
-                    cboQuyen.Text = dgvTK.CurrentRow.Cells["QuyenHan"].Value?.ToString();
-                    chkTrangThaiTK.Checked = Convert.ToBoolean(dgvTK.CurrentRow.Cells["TrangThai"].Value);
-                }
-            };
-
-            page.Controls.Add(dgvTK);
-            page.Controls.Add(pnlTop);
+            cboChucVu.Items.Clear();
+            cboChucVu.Items.AddRange(new object[] { "Quản trị viên", "Thu ngân", "Pha chế", "Phục vụ", "Admin", "Staff" });
+            cboChucVu.SelectedIndex = 0;
         }
 
-        private NhanVien GetFormNV()
+        private void TaiDanhSach()
         {
-            int.TryParse(txtMaNV.Text, out int maNV);
+            try
+            {
+                dtGoc = nvBll.LayTatCaNhanVien();
+                LocVaTim();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi tải dữ liệu: " + ex.Message);
+            }
+        }
+
+        private void LocVaTim()
+        {
+            if (dtGoc.Columns.Count == 0) return;
+
+            string tuKhoa = txtTimKiem.Text.Trim();
+            DataTable dtKetQua = string.IsNullOrEmpty(tuKhoa) ? dtGoc.Copy() : nvBll.TimKiem(tuKhoa);
+
+            string cv = cboLocChucVu.Text;
+            string tt = cboLocTrangThai.Text;
+            var dieuKien = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(cv) && cv != "Tất cả" && dtKetQua.Columns.Contains("ChucVu"))
+                dieuKien.Add($"ChucVu = '{cv.Replace("'", "''")}'");
+
+            if (!string.IsNullOrWhiteSpace(tt) && tt != "Tất cả" && dtKetQua.Columns.Contains("TrangThai"))
+                dieuKien.Add($"TrangThai = '{tt.Replace("'", "''")}'");
+
+            dtKetQua.DefaultView.RowFilter = string.Join(" AND ", dieuKien);
+            dgvNhanVien.DataSource = dtKetQua;
+
+            if (dgvNhanVien.Columns?["MatKhau"] != null)
+                dgvNhanVien.Columns["MatKhau"]!.Visible = false;
+        }
+
+        private string LayGiaTriDong(DataGridViewRow row, params string[] tenCot)
+        {
+            foreach (string col in tenCot)
+            {
+                if (dgvNhanVien.Columns.Contains(col))
+                    return row.Cells[col].Value?.ToString() ?? "";
+            }
+            return "";
+        }
+
+        private void HienThiLenForm()
+        {
+            if (dgvNhanVien.CurrentRow == null) return;
+            var row = dgvNhanVien.CurrentRow;
+
+            string maStr = LayGiaTriDong(row, "MaNV");
+            int.TryParse(maStr, out maNVHienTai);
+
+            txtMaNV.Text = maStr;
+            txtHoTen.Text = LayGiaTriDong(row, "HoTen");
+            txtSDT.Text = LayGiaTriDong(row, "SoDienThoai", "SDT");
+            txtEmail.Text = LayGiaTriDong(row, "Email");
+            cboChucVu.Text = LayGiaTriDong(row, "ChucVu");
+            txtTaiKhoan.Text = LayGiaTriDong(row, "TaiKhoan");
+            txtMatKhau.Text = LayGiaTriDong(row, "MatKhau");
+
+            string tt = LayGiaTriDong(row, "TrangThai");
+            rdoHoatDong.Checked = string.IsNullOrEmpty(tt) || tt == "Đang hoạt động" || tt == "True" || tt == "1";
+            rdoNgungHoatDong.Checked = !rdoHoatDong.Checked;
+
+            dangThemMoi = false;
+            txtMaNV.ReadOnly = true;
+        }
+
+        private void LamMoiForm()
+        {
+            maNVHienTai = 0;
+            txtMaNV.Clear();
+            txtHoTen.Clear();
+            txtSDT.Clear();
+            txtEmail.Clear();
+            txtTaiKhoan.Clear();
+            txtMatKhau.Clear();
+            if (cboChucVu.Items.Count > 0) cboChucVu.SelectedIndex = 0;
+            rdoHoatDong.Checked = true;
+            dangThemMoi = true;
+            txtMaNV.ReadOnly = true;
+            txtHoTen.Focus();
+        }
+
+        private NhanVien LayNhanVienTuForm()
+        {
             return new NhanVien
             {
-                MaNV = maNV,
-                HoTen = txtHoTen.Text,
-                NgaySinh = dtpNgaySinh.Value,
-                GioiTinh = cboGioiTinh.Text,
-                SoDienThoai = txtSDT.Text,
-                DiaChi = txtDiaChi.Text,
-                ChucVu = cboChucVu.Text
+                MaNV = dangThemMoi ? 0 : maNVHienTai,
+                HoTen = txtHoTen.Text.Trim(),
+                SoDienThoai = txtSDT.Text.Trim(),
+                ChucVu = cboChucVu.Text.Trim(),
+                TrangThai = rdoHoatDong.Checked
             };
         }
 
-        private void DgvNV_CellClick(object? sender, DataGridViewCellEventArgs e)
+        private void BtnThemMoi_Click(object? sender, EventArgs e)
         {
-            if (dgvNV.CurrentRow == null) return;
-            var r = dgvNV.CurrentRow;
-            txtMaNV.Text = r.Cells["MaNV"].Value?.ToString();
-            txtHoTen.Text = r.Cells["HoTen"].Value?.ToString();
-            if (r.Cells["NgaySinh"].Value != DBNull.Value) dtpNgaySinh.Value = Convert.ToDateTime(r.Cells["NgaySinh"].Value);
-            cboGioiTinh.Text = r.Cells["GioiTinh"].Value?.ToString();
-            txtSDT.Text = r.Cells["SoDienThoai"].Value?.ToString();
-            txtDiaChi.Text = r.Cells["DiaChi"].Value?.ToString();
-            cboChucVu.Text = r.Cells["ChucVu"].Value?.ToString();
+            LamMoiForm();
+            dangThemMoi = true;
         }
 
-        private void ClearForm()
+        private void BtnCapNhat_Click(object? sender, EventArgs e)
         {
-            txtMaNV.Clear(); txtHoTen.Clear(); txtSDT.Clear(); txtDiaChi.Clear();
+            if (maNVHienTai <= 0)
+            {
+                MessageBox.Show("Vui lòng chọn nhân viên cần sửa trên bảng!");
+                return;
+            }
+            dangThemMoi = false;
+            txtHoTen.Focus();
         }
 
-        private void LoadDataNV() => dgvNV.DataSource = nvBll.LayTatCaNhanVien();
-        private void LoadDataTK() => dgvTK.DataSource = tkBll.LayDanhSachTaiKhoan();
+        private void BtnLuu_Click(object? sender, EventArgs e)
+        {
+            NhanVien nv = LayNhanVienTuForm();
+            var kq = dangThemMoi ? nvBll.ThemNhanVien(nv) : nvBll.SuaNhanVien(nv);
+
+            MessageBox.Show(kq.Message);
+            if (kq.Success)
+            {
+                TaiDanhSach();
+                LamMoiForm();
+            }
+        }
+
+        private void BtnXoa_Click(object? sender, EventArgs e)
+        {
+            if (maNVHienTai <= 0)
+            {
+                MessageBox.Show("Vui lòng chọn nhân viên cần xóa!");
+                return;
+            }
+
+            if (MessageBox.Show("Bạn có chắc muốn xóa nhân viên này?", "Xác nhận", MessageBoxButtons.YesNo) != DialogResult.Yes)
+                return;
+
+            var kq = nvBll.XoaNhanVien(maNVHienTai);
+            MessageBox.Show(kq.Message);
+            if (kq.Success)
+            {
+                TaiDanhSach();
+                LamMoiForm();
+            }
+        }
+
+        private void InitializeComponent()
+        {
+            txtTimKiem = new TextBox();
+            panel1 = new Panel();
+            btnTimKiem = new Button();
+            cboLocTrangThai = new ComboBox();
+            cboLocChucVu = new ComboBox();
+            lblLocTrangThai = new Label();
+            lblLocChucVu = new Label();
+            pnlThongTinNV = new Panel();
+            lblThongTinNV = new Label();
+            btnLamMoi = new Button();
+            btnLuu = new Button();
+            btnXoa = new Button();
+            btnCapNhat = new Button();
+            btnThemMoi = new Button();
+            rdoNgungHoatDong = new RadioButton();
+            rdoHoatDong = new RadioButton();
+            lblTrangThai = new Label();
+            txtMatKhau = new TextBox();
+            txtTaiKhoan = new TextBox();
+            cboChucVu = new ComboBox();
+            txtEmail = new TextBox();
+            txtSDT = new TextBox();
+            txtHoTen = new TextBox();
+            txtMaNV = new TextBox();
+            lblMatKhau = new Label();
+            lblTaiKhoan = new Label();
+            lblChucVu = new Label();
+            lblEmail = new Label();
+            lblSDT = new Label();
+            lblHoTen = new Label();
+            lblMaNV = new Label();
+            lblDanhSach = new Label();
+            dgvNhanVien = new DataGridView();
+            pnlDanhSach = new Panel();
+            panel1.SuspendLayout();
+            pnlThongTinNV.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dgvNhanVien).BeginInit();
+            pnlDanhSach.SuspendLayout();
+            SuspendLayout();
+            // 
+            // txtTimKiem
+            // 
+            txtTimKiem.Location = new Point(12, 14);
+            txtTimKiem.Name = "txtTimKiem";
+            txtTimKiem.PlaceholderText = "Tìm kiếm nhân viên...";
+            txtTimKiem.Size = new Size(417, 27);
+            txtTimKiem.TabIndex = 0;
+            // 
+            // panel1
+            // 
+            panel1.Controls.Add(btnTimKiem);
+            panel1.Controls.Add(cboLocTrangThai);
+            panel1.Controls.Add(cboLocChucVu);
+            panel1.Controls.Add(lblLocTrangThai);
+            panel1.Controls.Add(lblLocChucVu);
+            panel1.Controls.Add(txtTimKiem);
+            panel1.Dock = DockStyle.Top;
+            panel1.Location = new Point(0, 0);
+            panel1.Name = "panel1";
+            panel1.Size = new Size(1284, 55);
+            panel1.TabIndex = 1;
+            // 
+            // btnTimKiem
+            // 
+            btnTimKiem.Location = new Point(929, 13);
+            btnTimKiem.Name = "btnTimKiem";
+            btnTimKiem.Size = new Size(94, 29);
+            btnTimKiem.TabIndex = 5;
+            btnTimKiem.Text = "Tìm kiếm";
+            btnTimKiem.UseVisualStyleBackColor = true;
+            // 
+            // cboLocTrangThai
+            // 
+            cboLocTrangThai.FormattingEnabled = true;
+            cboLocTrangThai.Location = new Point(756, 14);
+            cboLocTrangThai.Name = "cboLocTrangThai";
+            cboLocTrangThai.Size = new Size(151, 28);
+            cboLocTrangThai.TabIndex = 4;
+            // 
+            // cboLocChucVu
+            // 
+            cboLocChucVu.FormattingEnabled = true;
+            cboLocChucVu.Location = new Point(515, 14);
+            cboLocChucVu.Name = "cboLocChucVu";
+            cboLocChucVu.Size = new Size(151, 28);
+            cboLocChucVu.TabIndex = 3;
+            // 
+            // lblLocTrangThai
+            // 
+            lblLocTrangThai.AutoSize = true;
+            lblLocTrangThai.Location = new Point(672, 17);
+            lblLocTrangThai.Name = "lblLocTrangThai";
+            lblLocTrangThai.Size = new Size(78, 20);
+            lblLocTrangThai.TabIndex = 2;
+            lblLocTrangThai.Text = "Trạng thái:";
+            // 
+            // lblLocChucVu
+            // 
+            lblLocChucVu.AutoSize = true;
+            lblLocChucVu.Location = new Point(445, 17);
+            lblLocChucVu.Name = "lblLocChucVu";
+            lblLocChucVu.Size = new Size(64, 20);
+            lblLocChucVu.TabIndex = 1;
+            lblLocChucVu.Text = "Chức vụ:";
+            // 
+            // pnlThongTinNV
+            // 
+            pnlThongTinNV.AutoScroll = true;
+            pnlThongTinNV.Controls.Add(lblThongTinNV);
+            pnlThongTinNV.Controls.Add(btnLamMoi);
+            pnlThongTinNV.Controls.Add(btnLuu);
+            pnlThongTinNV.Controls.Add(btnXoa);
+            pnlThongTinNV.Controls.Add(btnCapNhat);
+            pnlThongTinNV.Controls.Add(btnThemMoi);
+            pnlThongTinNV.Controls.Add(rdoNgungHoatDong);
+            pnlThongTinNV.Controls.Add(rdoHoatDong);
+            pnlThongTinNV.Controls.Add(lblTrangThai);
+            pnlThongTinNV.Controls.Add(txtMatKhau);
+            pnlThongTinNV.Controls.Add(txtTaiKhoan);
+            pnlThongTinNV.Controls.Add(cboChucVu);
+            pnlThongTinNV.Controls.Add(txtEmail);
+            pnlThongTinNV.Controls.Add(txtSDT);
+            pnlThongTinNV.Controls.Add(txtHoTen);
+            pnlThongTinNV.Controls.Add(txtMaNV);
+            pnlThongTinNV.Controls.Add(lblMatKhau);
+            pnlThongTinNV.Controls.Add(lblTaiKhoan);
+            pnlThongTinNV.Controls.Add(lblChucVu);
+            pnlThongTinNV.Controls.Add(lblEmail);
+            pnlThongTinNV.Controls.Add(lblSDT);
+            pnlThongTinNV.Controls.Add(lblHoTen);
+            pnlThongTinNV.Controls.Add(lblMaNV);
+            pnlThongTinNV.Dock = DockStyle.Left;
+            pnlThongTinNV.Location = new Point(0, 55);
+            pnlThongTinNV.Name = "pnlThongTinNV";
+            pnlThongTinNV.Size = new Size(447, 490);
+            pnlThongTinNV.TabIndex = 2;
+            // 
+            // lblThongTinNV
+            // 
+            lblThongTinNV.AutoSize = true;
+            lblThongTinNV.Location = new Point(12, 3);
+            lblThongTinNV.Name = "lblThongTinNV";
+            lblThongTinNV.Size = new Size(147, 20);
+            lblThongTinNV.TabIndex = 21;
+            lblThongTinNV.Text = "Thông Tin Nhân Viên";
+            // 
+            // btnLamMoi
+            // 
+            btnLamMoi.Location = new Point(335, 456);
+            btnLamMoi.Name = "btnLamMoi";
+            btnLamMoi.Size = new Size(94, 29);
+            btnLamMoi.TabIndex = 20;
+            btnLamMoi.Text = "Làm mới";
+            btnLamMoi.UseVisualStyleBackColor = true;
+            // 
+            // btnLuu
+            // 
+            btnLuu.AutoSize = true;
+            btnLuu.BackColor = Color.FromArgb(178, 40, 48);
+            btnLuu.FlatStyle = FlatStyle.Flat;
+            btnLuu.ForeColor = Color.White;
+            btnLuu.Location = new Point(275, 456);
+            btnLuu.Name = "btnLuu";
+            btnLuu.Size = new Size(54, 32);
+            btnLuu.TabIndex = 19;
+            btnLuu.Text = "Lưu";
+            btnLuu.UseVisualStyleBackColor = false;
+            // 
+            // btnXoa
+            // 
+            btnXoa.AutoSize = true;
+            btnXoa.Location = new Point(212, 456);
+            btnXoa.Name = "btnXoa";
+            btnXoa.Size = new Size(57, 30);
+            btnXoa.TabIndex = 18;
+            btnXoa.Text = "Xóa";
+            btnXoa.UseVisualStyleBackColor = true;
+            // 
+            // btnCapNhat
+            // 
+            btnCapNhat.Location = new Point(112, 456);
+            btnCapNhat.Name = "btnCapNhat";
+            btnCapNhat.Size = new Size(94, 29);
+            btnCapNhat.TabIndex = 17;
+            btnCapNhat.Text = "Cập nhật";
+            btnCapNhat.UseVisualStyleBackColor = true;
+            // 
+            // btnThemMoi
+            // 
+            btnThemMoi.Location = new Point(12, 456);
+            btnThemMoi.Name = "btnThemMoi";
+            btnThemMoi.Size = new Size(94, 29);
+            btnThemMoi.TabIndex = 16;
+            btnThemMoi.Text = "Thêm mới";
+            btnThemMoi.UseVisualStyleBackColor = true;
+            // 
+            // rdoNgungHoatDong
+            // 
+            rdoNgungHoatDong.AutoSize = true;
+            rdoNgungHoatDong.Location = new Point(120, 427);
+            rdoNgungHoatDong.Name = "rdoNgungHoatDong";
+            rdoNgungHoatDong.Size = new Size(149, 24);
+            rdoNgungHoatDong.TabIndex = 15;
+            rdoNgungHoatDong.TabStop = true;
+            rdoNgungHoatDong.Text = "Ngừng hoạt động";
+            rdoNgungHoatDong.UseVisualStyleBackColor = true;
+            // 
+            // rdoHoatDong
+            // 
+            rdoHoatDong.AutoSize = true;
+            rdoHoatDong.Location = new Point(12, 427);
+            rdoHoatDong.Name = "rdoHoatDong";
+            rdoHoatDong.Size = new Size(102, 24);
+            rdoHoatDong.TabIndex = 14;
+            rdoHoatDong.TabStop = true;
+            rdoHoatDong.Text = "Hoạt động";
+            rdoHoatDong.UseVisualStyleBackColor = true;
+            // 
+            // lblTrangThai
+            // 
+            lblTrangThai.AutoSize = true;
+            lblTrangThai.Location = new Point(12, 404);
+            lblTrangThai.Name = "lblTrangThai";
+            lblTrangThai.Size = new Size(75, 20);
+            lblTrangThai.TabIndex = 13;
+            lblTrangThai.Text = "Trạng thái";
+            // 
+            // txtMatKhau
+            // 
+            txtMatKhau.Location = new Point(12, 374);
+            txtMatKhau.Name = "txtMatKhau";
+            txtMatKhau.PasswordChar = '*';
+            txtMatKhau.Size = new Size(417, 27);
+            txtMatKhau.TabIndex = 12;
+            // 
+            // txtTaiKhoan
+            // 
+            txtTaiKhoan.Location = new Point(12, 321);
+            txtTaiKhoan.Name = "txtTaiKhoan";
+            txtTaiKhoan.Size = new Size(417, 27);
+            txtTaiKhoan.TabIndex = 11;
+            // 
+            // cboChucVu
+            // 
+            cboChucVu.Location = new Point(12, 268);
+            cboChucVu.Name = "cboChucVu";
+            cboChucVu.Size = new Size(417, 28);
+            cboChucVu.TabIndex = 10;
+            // 
+            // txtEmail
+            // 
+            txtEmail.Location = new Point(12, 215);
+            txtEmail.Name = "txtEmail";
+            txtEmail.Size = new Size(417, 27);
+            txtEmail.TabIndex = 9;
+            // 
+            // txtSDT
+            // 
+            txtSDT.Location = new Point(12, 162);
+            txtSDT.Name = "txtSDT";
+            txtSDT.Size = new Size(417, 27);
+            txtSDT.TabIndex = 9;
+            // 
+            // txtHoTen
+            // 
+            txtHoTen.Location = new Point(12, 109);
+            txtHoTen.Name = "txtHoTen";
+            txtHoTen.Size = new Size(417, 27);
+            txtHoTen.TabIndex = 8;
+            // 
+            // txtMaNV
+            // 
+            txtMaNV.Location = new Point(12, 56);
+            txtMaNV.Name = "txtMaNV";
+            txtMaNV.Size = new Size(417, 27);
+            txtMaNV.TabIndex = 7;
+            // 
+            // lblMatKhau
+            // 
+            lblMatKhau.AutoSize = true;
+            lblMatKhau.Location = new Point(12, 351);
+            lblMatKhau.Name = "lblMatKhau";
+            lblMatKhau.Size = new Size(70, 20);
+            lblMatKhau.TabIndex = 6;
+            lblMatKhau.Text = "Mật khẩu";
+            // 
+            // lblTaiKhoan
+            // 
+            lblTaiKhoan.AutoSize = true;
+            lblTaiKhoan.Location = new Point(12, 298);
+            lblTaiKhoan.Name = "lblTaiKhoan";
+            lblTaiKhoan.Size = new Size(71, 20);
+            lblTaiKhoan.TabIndex = 5;
+            lblTaiKhoan.Text = "Tài khoản";
+            // 
+            // lblChucVu
+            // 
+            lblChucVu.AutoSize = true;
+            lblChucVu.Location = new Point(12, 245);
+            lblChucVu.Name = "lblChucVu";
+            lblChucVu.Size = new Size(61, 20);
+            lblChucVu.TabIndex = 4;
+            lblChucVu.Text = "Chức vụ";
+            // 
+            // lblEmail
+            // 
+            lblEmail.AutoSize = true;
+            lblEmail.Location = new Point(12, 192);
+            lblEmail.Name = "lblEmail";
+            lblEmail.Size = new Size(46, 20);
+            lblEmail.TabIndex = 3;
+            lblEmail.Text = "Email";
+            // 
+            // lblSDT
+            // 
+            lblSDT.AutoSize = true;
+            lblSDT.Location = new Point(12, 139);
+            lblSDT.Name = "lblSDT";
+            lblSDT.Size = new Size(97, 20);
+            lblSDT.TabIndex = 2;
+            lblSDT.Text = "Số điện thoại";
+            // 
+            // lblHoTen
+            // 
+            lblHoTen.AutoSize = true;
+            lblHoTen.Location = new Point(12, 86);
+            lblHoTen.Name = "lblHoTen";
+            lblHoTen.Size = new Size(73, 20);
+            lblHoTen.TabIndex = 1;
+            lblHoTen.Text = "Họ và tên";
+            // 
+            // lblMaNV
+            // 
+            lblMaNV.AutoSize = true;
+            lblMaNV.Location = new Point(12, 33);
+            lblMaNV.Name = "lblMaNV";
+            lblMaNV.Size = new Size(97, 20);
+            lblMaNV.TabIndex = 0;
+            lblMaNV.Text = "Mã nhân viên";
+            // 
+            // lblDanhSach
+            // 
+            lblDanhSach.AutoSize = true;
+            lblDanhSach.Dock = DockStyle.Top;
+            lblDanhSach.Location = new Point(0, 0);
+            lblDanhSach.Name = "lblDanhSach";
+            lblDanhSach.Size = new Size(147, 20);
+            lblDanhSach.TabIndex = 3;
+            lblDanhSach.Text = "Danh sách Nhân viên";
+            // 
+            // dgvNhanVien
+            // 
+            dgvNhanVien.AllowUserToAddRows = false;
+            dgvNhanVien.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvNhanVien.BackgroundColor = Color.White;
+            dgvNhanVien.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dgvNhanVien.Dock = DockStyle.Fill;
+            dgvNhanVien.Location = new Point(0, 20);
+            dgvNhanVien.Name = "dgvNhanVien";
+            dgvNhanVien.ReadOnly = true;
+            dgvNhanVien.RowHeadersWidth = 51;
+            dgvNhanVien.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvNhanVien.Size = new Size(837, 470);
+            dgvNhanVien.TabIndex = 3;
+            // 
+            // pnlDanhSach
+            // 
+            pnlDanhSach.Controls.Add(dgvNhanVien);
+            pnlDanhSach.Controls.Add(lblDanhSach);
+            pnlDanhSach.Dock = DockStyle.Fill;
+            pnlDanhSach.Location = new Point(447, 55);
+            pnlDanhSach.Name = "pnlDanhSach";
+            pnlDanhSach.Size = new Size(837, 490);
+            pnlDanhSach.TabIndex = 4;
+            // 
+            // frmNhanVien
+            // 
+            BackColor = Color.OldLace;
+            ClientSize = new Size(1284, 545);
+            Controls.Add(pnlDanhSach);
+            Controls.Add(pnlThongTinNV);
+            Controls.Add(panel1);
+            Name = "frmNhanVien";
+            panel1.ResumeLayout(false);
+            panel1.PerformLayout();
+            pnlThongTinNV.ResumeLayout(false);
+            pnlThongTinNV.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)dgvNhanVien).EndInit();
+            pnlDanhSach.ResumeLayout(false);
+            pnlDanhSach.PerformLayout();
+            ResumeLayout(false);
+        }
+
+        private TextBox txtTimKiem = null!;
+        private Panel panel1 = null!;
+        private Button btnTimKiem = null!;
+        private ComboBox cboLocTrangThai = null!;
+        private ComboBox cboLocChucVu = null!;
+        private Label lblLocTrangThai = null!;
+        private Label lblLocChucVu = null!;
+        private Panel pnlThongTinNV = null!;
+        private Label lblThongTinNV = null!;
+        private TextBox txtMatKhau = null!;
+        private TextBox txtTaiKhoan = null!;
+        private ComboBox cboChucVu = null!;
+        private TextBox txtEmail = null!;
+        private TextBox txtSDT = null!;
+        private TextBox txtHoTen = null!;
+        private TextBox txtMaNV = null!;
+        private Label lblMatKhau = null!;
+        private Label lblTaiKhoan = null!;
+        private Label lblChucVu = null!;
+        private Label lblEmail = null!;
+        private Label lblSDT = null!;
+        private Label lblHoTen = null!;
+        private Label lblMaNV = null!;
+        private Button btnLamMoi = null!;
+        private Button btnLuu = null!;
+        private Button btnXoa = null!;
+        private Button btnCapNhat = null!;
+        private Button btnThemMoi = null!;
+        private RadioButton rdoNgungHoatDong = null!;
+        private RadioButton rdoHoatDong = null!;
+        private Label lblTrangThai = null!;
+        private Label lblDanhSach = null!;
+        private DataGridView dgvNhanVien = null!;
+        private Panel pnlDanhSach = null!;
     }
 }
