@@ -80,21 +80,4 @@ HighlandsCoffeeManagement/
 └── README.md
 ```
 
-## ⚙️ Cài đặt và chạy chương trình
-
-1. Cài đặt Visual Studio và SQL Server.
-2. Clone repository về máy.
-3. Mở file `HighlandsCoffee.slnx` bằng Visual Studio.
-4. Chuẩn bị cơ sở dữ liệu theo cấu trúc của dự án.
-5. Kiểm tra và cập nhật chuỗi kết nối trong `DatabaseHelper.cs` cho phù hợp với SQL Server trên máy.
-6. Build solution và chạy dự án.
-
-## 👨‍💻 Tác giả
-
-**Highlands Coffee Management**
-
-Dự án học tập thuộc lĩnh vực lập trình ứng dụng .NET.
-
----
-
 ⭐ *Thank you for visiting this repository!*
