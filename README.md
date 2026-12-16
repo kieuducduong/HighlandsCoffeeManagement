@@ -60,7 +60,7 @@ Dự án được xây dựng theo mô hình phân tầng, giúp tổ chức mã
 <img width="2560" height="1502" alt="employee" src="https://github.com/user-attachments/assets/5dd680ef-3bc4-4bad-bbc9-b9e0657ef9f5" />
 
 ### 9. Quản lý hóa đơn
-![Uploading invoice.png…]()
+<img width="666" height="628" alt="invoice" src="https://github.com/user-attachments/assets/9b6927a1-392d-4bce-9129-dc5437bcf18f" />
 
 
 ## 🏗️ Cấu trúc dự án
